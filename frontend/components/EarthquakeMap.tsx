@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Map as MapLibreMap, NavigationControl } from "maplibre-gl";
+import { type GeoJSONSource, Map as MapLibreMap, NavigationControl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+
+type Props = {
+    earthquakes: Earthquake[];
+    onSelect: (id: string) => void;
+};
 
 export type Earthquake = {
     id: string;
@@ -26,8 +31,9 @@ function toFeature(earthquake: Earthquake) {
     };
 }
 
-export default function EarthquakeMap({ earthquakes }: { earthquakes: Earthquake[] }) {
+export default function EarthquakeMap({ earthquakes, onSelect }: Props) {
     const container = useRef<HTMLDivElement>(null);
+    const mapRef = useRef<MapLibreMap | null>(null);
 
     useEffect(() => {
         if (!container.current) return;
@@ -43,7 +49,7 @@ export default function EarthquakeMap({ earthquakes }: { earthquakes: Earthquake
                     countries: { type: "geojson", data: "/countries.geojson" },
                     earthquakes: {
                         type: "geojson",
-                        data: { type: "FeatureCollection", features: earthquakes.map(toFeature) },
+                        data: { type: "FeatureCollection", features: [] },
                     },
                 },
                 layers: [
@@ -64,8 +70,33 @@ export default function EarthquakeMap({ earthquakes }: { earthquakes: Earthquake
             },
         });
         map.addControl(new NavigationControl());
+        map.on("click", "earthquakes", (event) => {
+            const id = event.features?.[0]?.properties.id;
+            if (id) onSelect(id);
+        });
+        mapRef.current = map;
 
-        return () => map.remove();
+        return () => {
+            map.remove();
+            mapRef.current = null;
+        };
+    }, [onSelect]);
+
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!map) return;
+
+        function updateDots() {
+            const source = map?.getSource<GeoJSONSource>("earthquakes");
+            source?.setData({ type: "FeatureCollection", features: earthquakes.map(toFeature) });
+        }
+
+        if (map.getSource("earthquakes")) updateDots();
+        else map.once("load", updateDots);
+
+        return () => {
+            map.off("load", updateDots);
+        };
     }, [earthquakes]);
 
     return <div ref={container} className="h-[70vh] w-full rounded-lg" />;
