@@ -1,27 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import EarthquakeMap, { type Earthquake } from "@/components/EarthquakeMap";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+function daysAgo(days: number) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
 
 export default function Home() {
-  const [status, setStatus] = useState("checking...");
+  const [earthquakes, setEarthquakes] = useState<Earthquake[]>([]);
+  const [message, setMessage] = useState("Loading earthquakes...");
 
   useEffect(() => {
-    async function checkApi() {
+    async function loadEarthquakes() {
       try {
-        const response = await fetch("http://localhost:8000/health");
-        const result = await response.json();
-        setStatus(result.status);
+        const url = `${API_URL}/earthquakes?start=${daysAgo(7)}&end=${daysAgo(0)}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`API returned ${response.status}`);
+        const result: Earthquake[] = await response.json();
+        setEarthquakes(result);
+        setMessage(`${result.length} earthquakes in the past 7 days`);
       } catch {
-        setStatus("unreachable");
+        setMessage("Could not load earthquakes.");
       }
     }
-    checkApi();
+    loadEarthquakes();
   }, []);
 
   return (
-    <main className="p-8">
+    <main className="mx-auto w-full max-w-6x1 p-6">
       <h1 className="text-2x1 font-bold">TerraWatch</h1>
-      <p>API status: {status}</p>
+      <p className="mb-4 text-slate-400">{message}</p>
+      <EarthquakeMap earthquakes={earthquakes} />
     </main>
   );
 }
