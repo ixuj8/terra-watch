@@ -3,18 +3,14 @@
 import { useEffect, useState } from "react";
 import EarthquakeMap, { type Earthquake } from "@/components/EarthquakeMap";
 import EarthquakeDetails from "@/components/EarthquakeDetails";
+import { daysAgo } from "@/components/dates";
+import DailyChart from "@/components/DailyChart";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-function daysAgo(days: number) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString().slice(0, 10);
-}
-
 export default function Home() {
   const [earthquakes, setEarthquakes] = useState<Earthquake[]>([]);
-  const [message, setMessage] = useState("Loading earthquakes...");
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
   const [days, setDays] = useState(7);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [minMagnitude, setMinMagnitude] = useState(2.5);
@@ -29,9 +25,9 @@ export default function Home() {
         if (!response.ok) throw new Error(`API returned ${response.status}`);
         const result: Earthquake[] = await response.json();
         setEarthquakes(result);
-        setMessage(`${result.length} earthquakes in the past ${days} days`);
+        setStatus("ready");
       } catch {
-        setMessage("Could not load earthquakes.");
+        setStatus("error");
       }
     }
     loadEarthquakes();
@@ -40,7 +36,12 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-6x1 p-6">
       <h1 className="text-2x1 font-bold">TerraWatch</h1>
-      <p className="mb-4 text-slate-400">{message}</p>
+      <p className="mb-4 text-slate-400">
+        {status === "loading" && "Loading earthquakes..."}
+        {status === "ready" && earthquakes.length > 0 && `${earthquakes.length} earthquakes found`}
+        {status === "ready" && earthquakes.length === 0 && "No earthquakes found"}
+        {status === "error" && "Unable to load earthquakes"}
+      </p>
       <div className="mb-4 flex flex-wrap gap-4">
         <label>
           Period{" "}
@@ -70,6 +71,18 @@ export default function Home() {
 
       <EarthquakeMap earthquakes={earthquakes} onSelect={setSelectedId} />
       {selected && <EarthquakeDetails earthquake={selected} />}
+      {status === "ready" && <DailyChart earthquakes={earthquakes} days={days} />}
+
+      <footer className="mt-6 text-sm text-slate-400">
+        <p>
+          Earthquake data:{" "}
+          <a href="https://earthquake.usgs.gov/" className="underline">U.S. Geological Survey</a>
+          {" "}(public domain). Map: Made with Natural Earth (public domain).
+        </p>
+        <p>
+          Only events reported by USGS and its Hawaiian Volcano Observatory are shown, so areas covered by regional networks may have gaps.
+        </p>
+      </footer>
     </main>
   );
 }
