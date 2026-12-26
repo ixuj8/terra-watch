@@ -36,12 +36,19 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-6x1 p-6">
       <h1 className="text-2x1 font-bold">TerraWatch</h1>
-      <p className="mb-4 text-slate-400">
+      <p className="text-slate-400">
         {status === "loading" && "Loading earthquakes..."}
         {status === "ready" && earthquakes.length > 0 && `${earthquakes.length} earthquakes found`}
         {status === "ready" && earthquakes.length === 0 && "No earthquakes found"}
         {status === "error" && "Unable to load earthquakes"}
       </p>
+      {status === "ready" && earthquakes.length > 0 && (
+        <p className="mb-4 text-slate-400">
+          Latest earthquake: magnitude {earthquakes[0].magnitude.toFixed(1)}
+          {earthquakes[0].place && `, ${earthquakes[0].place}`}
+          {" "}({new Date(earthquakes[0].occurred_at).toLocaleString()})
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap gap-4">
         <label>
           Period{" "}
