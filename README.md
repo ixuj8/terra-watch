@@ -1,1 +1,1 @@
-# news-digest
+# terra-watch
