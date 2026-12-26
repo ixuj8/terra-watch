@@ -46,7 +46,7 @@ export default function Home() {
         <p className="mb-4 text-slate-400">
           Latest earthquake: magnitude {earthquakes[0].magnitude.toFixed(1)}
           {earthquakes[0].place && `, ${earthquakes[0].place}`}
-          {" "}({new Date(earthquakes[0].occurred_at).toLocaleString()})
+          {" "}({new Date(earthquakes[0].occurred_at).toLocaleString(undefined, { timeZoneName: "short" })})
         </p>
       )}
       <div className="mb-4 flex flex-wrap gap-4">
